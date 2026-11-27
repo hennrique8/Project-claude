@@ -4,14 +4,6 @@ function reconhecimentoSuportado() {
   return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition)
 }
 
-export function falar(texto) {
-  if (!('speechSynthesis' in window)) return
-  const fala = new SpeechSynthesisUtterance(texto)
-  fala.lang = 'pt-BR'
-  window.speechSynthesis.cancel()
-  window.speechSynthesis.speak(fala)
-}
-
 export function useVoz(aoOuvir) {
   const [ouvindo, setOuvindo] = useState(false)
   const [suportado] = useState(reconhecimentoSuportado)

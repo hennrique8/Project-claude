@@ -1,12 +1,12 @@
 import { existsSync, unlinkSync } from 'node:fs'
-import { PID_FILE, lerPid, processoVivo, sleep } from './config.mjs'
+import { PID_FILE, PID_PONTE, lerPid, processoVivo, sleep } from './config.mjs'
 
-async function main() {
-  const pid = lerPid()
+async function encerrar(nome, arquivo) {
+  const pid = lerPid(arquivo)
 
   if (!processoVivo(pid)) {
-    if (existsSync(PID_FILE)) unlinkSync(PID_FILE)
-    console.log('Jarvis não estava rodando.')
+    if (existsSync(arquivo)) unlinkSync(arquivo)
+    console.log(`${nome}: não estava rodando.`)
     return
   }
 
@@ -26,8 +26,13 @@ async function main() {
     }
   }
 
-  if (existsSync(PID_FILE)) unlinkSync(PID_FILE)
-  console.log(`Jarvis parado (pid ${pid}).`)
+  if (existsSync(arquivo)) unlinkSync(arquivo)
+  console.log(`${nome}: parado (pid ${pid}).`)
+}
+
+async function main() {
+  await encerrar('app', PID_FILE)
+  await encerrar('ponte', PID_PONTE)
 }
 
 main()

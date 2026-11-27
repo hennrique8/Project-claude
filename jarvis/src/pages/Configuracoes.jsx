@@ -2,12 +2,14 @@ import { useState } from 'react'
 import Switch from '../components/Switch.jsx'
 import Acesso from '../components/Acesso.jsx'
 import Conexoes from '../components/Conexoes.jsx'
+import ConfigVoz from '../components/ConfigVoz.jsx'
 import { useAcesso } from '../hooks/useAcesso.js'
 
 const ABAS = [
   { id: 'geral', nome: 'Geral' },
   { id: 'acesso', nome: 'Acesso' },
   { id: 'conexoes', nome: 'Conexões' },
+  { id: 'voz', nome: 'Voz' },
 ]
 
 const PREFERENCIAS_INICIAIS = [
@@ -16,7 +18,7 @@ const PREFERENCIAS_INICIAIS = [
   { id: 'resumo', rotulo: 'Resumo diário', descricao: 'Receber um relatório por e-mail às 8h.', ligado: false },
 ]
 
-export default function Configuracoes() {
+export default function Configuracoes({ configVoz, setConfigVoz }) {
   const [aba, setAba] = useState('geral')
   const [preferencias, setPreferencias] = useState(PREFERENCIAS_INICIAIS)
   const [nome, setNome] = useState('Operador')
@@ -82,6 +84,12 @@ export default function Configuracoes() {
       {aba === 'acesso' && (
         <div role="tabpanel" id="painel-acesso" aria-labelledby="aba-acesso">
           <Acesso acesso={acesso} onMudar={setAcesso} />
+        </div>
+      )}
+
+      {aba === 'voz' && (
+        <div role="tabpanel" id="painel-voz" aria-labelledby="aba-voz">
+          <ConfigVoz config={configVoz} aoMudar={(parcial) => setConfigVoz((atual) => ({ ...atual, ...parcial }))} />
         </div>
       )}
 

@@ -79,3 +79,10 @@ export function auditarPermissoes() {
     ? { ok: false, detalhe: `${problemas.join('; ')}. Rode: chmod 700 ~/.jarvis && chmod 600 ~/.jarvis/chaves.json` }
     : { ok: true, detalhe: 'pasta 700 e arquivo 600' }
 }
+
+// Lê a chave de um serviço. Só para uso do servidor, nunca enviada à tela.
+export function lerChave(servico) {
+  if (!IDS_SERVICOS.includes(servico)) return null
+  const dados = lerChaves()
+  return typeof dados[servico] === 'string' && dados[servico].length > 0 ? dados[servico] : null
+}

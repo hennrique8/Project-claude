@@ -150,6 +150,13 @@ const CHECAGENS = [
     },
   },
   {
+    nome: 'Claude Code (ponte de conversa)',
+    teste: () => {
+      const v = versaoDe('claude')
+      return v ? { ok: true, detalhe: v } : { ok: false, detalhe: 'claude não encontrado. Instale o Claude Code e rode claude uma vez para entrar' }
+    },
+  },
+  {
     nome: 'Lint (npm run lint)',
     teste: () => {
       const r = rodar('npm', ['run', 'lint'])

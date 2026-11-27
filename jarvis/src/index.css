@@ -1196,3 +1196,97 @@ input {
   font-size: 13px;
   color: var(--ambar);
 }
+
+/* Voz */
+.grade-voz {
+  display: grid;
+  gap: 20px;
+}
+
+.motores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.motor {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  background: rgba(10, 20, 32, 0.6);
+  cursor: pointer;
+}
+
+.motor input {
+  margin-top: 4px;
+  accent-color: var(--ciano);
+}
+
+.motor span {
+  display: grid;
+  gap: 4px;
+}
+
+.motor small {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.motor.selecionado {
+  border-color: var(--ciano);
+  background: var(--ciano-suave);
+}
+
+.teste-voz {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-top: 8px;
+}
+
+.btn-principal {
+  padding: 10px 20px;
+  background: var(--ciano-suave);
+  border: 1px solid var(--ciano);
+  border-radius: 6px;
+  color: var(--ciano);
+  font-family: var(--fonte-display);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.btn-principal:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lista-situacao {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.lista-situacao li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+.ajuda {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 860px) {
+  .motores {
+    grid-template-columns: 1fr;
+  }
+}

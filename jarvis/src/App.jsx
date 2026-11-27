@@ -9,7 +9,9 @@ import { NEGOCIOS, LEADS_NOVOS, REUNIOES, ETAPAS } from './data/crm.js'
 import { REDES } from './data/redes.js'
 import SKILLS from './data/skills-locais.json'
 import { interpretar } from './voz/interpretar.js'
-import { falar } from './hooks/useVoz.js'
+import { falarComFallback } from './voz/falar.js'
+import { conversar } from './voz/ponte.js'
+import { useConfigVoz } from './hooks/useConfigVoz.js'
 
 const PAGINAS = [
   { id: 'inicio', nome: 'Início', componente: Inicio },
@@ -24,56 +26,65 @@ export default function App() {
   const [paginaId, setPaginaId] = useState('inicio')
   const [comando, setComando] = useState(null)
   const [ultima, setUltima] = useState(null)
+  const [historico, setHistorico] = useState([])
+  const [estado, setEstado] = useState('parado')
+  const [configVoz, setConfigVoz] = useConfigVoz()
 
   const pagina = PAGINAS.find((p) => p.id === paginaId)
   const Atual = pagina.componente
 
-  function responder(texto) {
-    falar(texto)
-    return texto
-  }
-
-  function executarVoz(ouvi) {
-    const acao = interpretar(ouvi, DADOS_VOZ)
-    let respondi
-
+  // Comandos fixos: navegação, skills e números. Retornam o texto a ser falado.
+  function executarComandoLocal(acao) {
     switch (acao.acao) {
       case 'ir': {
         const destino = PAGINAS.find((p) => p.id === acao.pagina)
         setPaginaId(acao.pagina)
-        respondi = responder(`Abrindo ${destino.nome}.`)
-        break
+        return `Abrindo ${destino.nome}.`
       }
       case 'buscar':
         setPaginaId('painel')
         setComando({ tipo: 'buscar', valor: acao.termo, id: Date.now() })
-        respondi = responder(`Buscando skills por ${acao.termo}.`)
-        break
+        return `Buscando skills por ${acao.termo}.`
       case 'fixar':
         setPaginaId('painel')
         setComando({ tipo: 'fixar', valor: acao.skill.nome, id: Date.now() })
-        respondi = responder(`Fixei ${acao.skill.nome}.`)
-        break
+        return `Fixei ${acao.skill.nome}.`
       case 'rodar':
         setPaginaId('painel')
         setComando({ tipo: 'rodar', valor: acao.skill.nome, id: Date.now() })
-        respondi = responder(`Rodando ${acao.skill.nome}.`)
-        break
+        return `Rodando ${acao.skill.nome}.`
       case 'naoEncontrada':
-        respondi = responder(`Não encontrei a skill ${acao.termo}.`)
-        break
+        return `Não encontrei a skill ${acao.termo}.`
       case 'falar':
-        respondi = responder(acao.texto)
-        break
-      case 'vazio':
-        return
+        return acao.texto
       default:
-        respondi = responder(
-          'Não entendi. Diga, por exemplo: abrir CRM, buscar skill pdf, fixar skill docx, ou quantos seguidores eu tenho.',
-        )
+        return 'Não entendi.'
+    }
+  }
+
+  async function executarVoz(ouvi) {
+    const acao = interpretar(ouvi, DADOS_VOZ)
+    if (acao.acao === 'vazio') return
+
+    let respondi
+    if (acao.acao === 'naoEntendi') {
+      // Pedido livre: vai para o Claude Code pela ponte local, com o histórico recente.
+      setEstado('pensando')
+      try {
+        respondi = await conversar(ouvi, historico)
+      } catch (erro) {
+        respondi = `Não consegui responder agora. ${erro.message}`
+      }
+      setHistorico((h) => [...h, { quem: 'usuario', texto: ouvi }, { quem: 'jarvis', texto: respondi }].slice(-8))
+    } else {
+      respondi = executarComandoLocal(acao)
     }
 
     setUltima({ ouvi, respondi })
+    setEstado('falando')
+    const aviso = await falarComFallback(respondi, configVoz)
+    setUltima((u) => (u ? { ...u, aviso: aviso ? `Motor de voz falhou: ${aviso}` : null } : u))
+    setEstado('parado')
   }
 
   return (
@@ -82,10 +93,10 @@ export default function App() {
         paginas={PAGINAS}
         ativa={paginaId}
         onSelecionar={setPaginaId}
-        rodape={<Voz aoOuvir={executarVoz} ultima={ultima} />}
+        rodape={<Voz aoOuvir={executarVoz} ultima={ultima} estado={estado} />}
       />
       <main className="conteudo" key={paginaId}>
-        <Atual comando={comando} />
+        <Atual comando={comando} configVoz={configVoz} setConfigVoz={setConfigVoz} />
       </main>
     </div>
   )
