@@ -1,4 +1,12 @@
 import { useState } from 'react'
+import Switch from '../components/Switch.jsx'
+import Acesso from '../components/Acesso.jsx'
+import { useAcesso } from '../hooks/useAcesso.js'
+
+const ABAS = [
+  { id: 'geral', nome: 'Geral' },
+  { id: 'acesso', nome: 'Acesso' },
+]
 
 const PREFERENCIAS_INICIAIS = [
   { id: 'animacoes', rotulo: 'Animações do anel', descricao: 'Rotação e brilho do núcleo na tela Início.', ligado: true },
@@ -7,8 +15,10 @@ const PREFERENCIAS_INICIAIS = [
 ]
 
 export default function Configuracoes() {
+  const [aba, setAba] = useState('geral')
   const [preferencias, setPreferencias] = useState(PREFERENCIAS_INICIAIS)
   const [nome, setNome] = useState('Operador')
+  const [acesso, setAcesso] = useAcesso()
 
   function alternar(id) {
     setPreferencias((atual) =>
@@ -23,37 +33,55 @@ export default function Configuracoes() {
         <h1 id="titulo-config">Configurações</h1>
       </header>
 
-      <article className="card">
-        <h2 className="titulo-card">Perfil</h2>
-        <label className="campo">
-          <span>Nome de exibição</span>
-          <input value={nome} onChange={(e) => setNome(e.target.value)} />
-        </label>
-      </article>
+      <div className="abas" role="tablist" aria-label="Seções de configuração">
+        {ABAS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="tab"
+            id={`aba-${a.id}`}
+            aria-selected={aba === a.id}
+            aria-controls={`painel-${a.id}`}
+            className="aba"
+            onClick={() => setAba(a.id)}
+          >
+            {a.nome}
+          </button>
+        ))}
+      </div>
 
-      <article className="card">
-        <h2 className="titulo-card">Comportamento</h2>
-        <ul className="lista-prefs">
-          {preferencias.map((p) => (
-            <li key={p.id} className="pref">
-              <div>
-                <span id={`${p.id}-rotulo`}>{p.rotulo}</span>
-                <small>{p.descricao}</small>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={p.ligado}
-                aria-labelledby={`${p.id}-rotulo`}
-                className={p.ligado ? 'switch ligado' : 'switch'}
-                onClick={() => alternar(p.id)}
-              >
-                <span />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </article>
+      {aba === 'geral' && (
+        <div role="tabpanel" id="painel-geral" aria-labelledby="aba-geral" className="pagina">
+          <article className="card">
+            <h2 className="titulo-card">Perfil</h2>
+            <label className="campo">
+              <span>Nome de exibição</span>
+              <input value={nome} onChange={(e) => setNome(e.target.value)} />
+            </label>
+          </article>
+
+          <article className="card">
+            <h2 className="titulo-card">Comportamento</h2>
+            <ul className="lista-prefs">
+              {preferencias.map((p) => (
+                <li key={p.id} className="pref">
+                  <div>
+                    <span>{p.rotulo}</span>
+                    <small>{p.descricao}</small>
+                  </div>
+                  <Switch rotulo={p.rotulo} ligado={p.ligado} onChange={() => alternar(p.id)} />
+                </li>
+              ))}
+            </ul>
+          </article>
+        </div>
+      )}
+
+      {aba === 'acesso' && (
+        <div role="tabpanel" id="painel-acesso" aria-labelledby="aba-acesso">
+          <Acesso acesso={acesso} onMudar={setAcesso} />
+        </div>
+      )}
     </section>
   )
 }
