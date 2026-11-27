@@ -130,6 +130,26 @@ const CHECAGENS = [
     },
   },
   {
+    nome: 'Chaves em ~/.jarvis com permissão restrita',
+    teste: async () => {
+      const { auditarPermissoes } = await import(new URL('../server/chaves.js', import.meta.url))
+      return auditarPermissoes()
+    },
+  },
+  {
+    nome: 'Nenhuma chave versionada no git',
+    teste: () => {
+      const r = spawnSync('git', ['ls-files'], { cwd: RAIZ, encoding: 'utf8' })
+      if (r.status !== 0) return { ok: true, detalhe: 'não é um repositório git, nada a conferir' }
+      const suspeitos = r.stdout
+        .split('\n')
+        .filter((f) => /(^|\/)chaves\.json(\.tmp)?$|(^|\/)\.jarvis\/|(^|\/)\.env(\.|$)|\.key$/.test(f))
+      return suspeitos.length
+        ? { ok: false, detalhe: `arquivos de chave no git: ${suspeitos.join(', ')}. Rode: git rm --cached <arquivo>` }
+        : { ok: true, detalhe: 'nenhum arquivo de chave rastreado' }
+    },
+  },
+  {
     nome: 'Lint (npm run lint)',
     teste: () => {
       const r = rodar('npm', ['run', 'lint'])

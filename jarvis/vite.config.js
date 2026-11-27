@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { removerChave, salvarChave, statusConexoes } from './server/chaves.js'
 
 const SKILLS_PATH = fileURLToPath(new URL('./src/data/skills-locais.json', import.meta.url))
 const LIMITE_MS = 240000
@@ -73,7 +74,58 @@ function apiRodarSkill() {
   }
 }
 
+// Conexões: lê o status e salva ou remove chaves em ~/.jarvis. Aceita só chamadas locais.
+function apiConexoes() {
+  return {
+    name: 'jarvis-conexoes',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/conexoes', (req, res) => {
+        const enviar = (status, corpo) => {
+          res.statusCode = status
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify(corpo))
+        }
+
+        const porta = server.config.server.port
+        const hostsLocais = [`127.0.0.1:${porta}`, `localhost:${porta}`]
+        if (!hostsLocais.includes(req.headers.host)) {
+          return enviar(403, { ok: false, erro: 'Host não permitido' })
+        }
+        const origem = req.headers.origin
+        if (origem && !hostsLocais.some((h) => origem === `http://${h}`)) {
+          return enviar(403, { ok: false, erro: 'Origem não permitida' })
+        }
+
+        if (req.method === 'GET') return enviar(200, { ok: true, ...statusConexoes() })
+        if (req.method !== 'POST') return enviar(405, { ok: false, erro: 'Use GET ou POST' })
+
+        let corpo = ''
+        req.on('data', (parte) => {
+          corpo += parte
+          if (corpo.length > 4096) req.destroy()
+        })
+        req.on('end', () => {
+          let dados
+          try {
+            dados = JSON.parse(corpo)
+          } catch {
+            return enviar(400, { ok: false, erro: 'Requisição inválida' })
+          }
+          try {
+            if (dados.acao === 'remover') removerChave(dados.servico)
+            else salvarChave(dados.servico, dados.chave)
+            enviar(200, { ok: true, ...statusConexoes() })
+          } catch (erro) {
+            enviar(400, { ok: false, erro: erro.message })
+          }
+        })
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), apiRodarSkill()],
+  plugins: [react(), apiRodarSkill(), apiConexoes()],
 })

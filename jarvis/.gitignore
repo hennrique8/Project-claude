@@ -25,3 +25,12 @@ dist-ssr
 
 # Estado local do npm run boot
 .run/
+
+# Chaves de serviço. Elas ficam em ~/.jarvis, fora do projeto.
+# Estas regras são uma rede de segurança, caso alguém copie um arquivo para cá.
+.jarvis/
+chaves.json
+chaves.json.tmp
+*.key
+.env
+.env.*

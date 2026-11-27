@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import Switch from '../components/Switch.jsx'
 import Acesso from '../components/Acesso.jsx'
+import Conexoes from '../components/Conexoes.jsx'
 import { useAcesso } from '../hooks/useAcesso.js'
 
 const ABAS = [
   { id: 'geral', nome: 'Geral' },
   { id: 'acesso', nome: 'Acesso' },
+  { id: 'conexoes', nome: 'Conexões' },
 ]
 
 const PREFERENCIAS_INICIAIS = [
@@ -80,6 +82,12 @@ export default function Configuracoes() {
       {aba === 'acesso' && (
         <div role="tabpanel" id="painel-acesso" aria-labelledby="aba-acesso">
           <Acesso acesso={acesso} onMudar={setAcesso} />
+        </div>
+      )}
+
+      {aba === 'conexoes' && (
+        <div role="tabpanel" id="painel-conexoes" aria-labelledby="aba-conexoes">
+          <Conexoes />
         </div>
       )}
     </section>

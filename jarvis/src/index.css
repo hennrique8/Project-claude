@@ -1129,3 +1129,70 @@ input {
     align-items: stretch;
   }
 }
+
+/* Conexões */
+.grade-conexoes {
+  display: grid;
+  gap: 20px;
+}
+
+.conexao {
+  display: grid;
+  gap: 14px;
+}
+
+.conexao .cabecalho-card {
+  margin: 0;
+}
+
+.passos {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+.passos li::marker {
+  color: var(--ciano);
+  font-family: var(--fonte-mono);
+}
+
+.link-externo {
+  width: fit-content;
+  font-family: var(--fonte-mono);
+  font-size: 13px;
+  color: var(--ciano);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ciano-suave);
+}
+
+.link-externo:hover {
+  border-bottom-color: var(--ciano);
+}
+
+.form-chave {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+}
+
+.form-chave .campo {
+  max-width: none;
+}
+
+.form-chave .campo input {
+  width: 100%;
+}
+
+.acoes-conexao {
+  display: flex;
+  gap: 8px;
+}
+
+.aviso-erro {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ambar);
+}
