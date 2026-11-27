@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { RAIZ, URL_APP, lerPid, processoVivo, respondeHttp } from './config.mjs'
 
@@ -109,6 +109,24 @@ const CHECAGENS = [
       return problemas.length
         ? { ok: false, detalhe: problemas.join('; ') }
         : { ok: true, detalhe: `${SERVIDORES_MCP.length} servidores MCP (somente leitura), ${SKILLS.length} skills` }
+    },
+  },
+  {
+    nome: 'Skills locais (src/data/skills-locais.json)',
+    teste: () => {
+      const caminho = join(RAIZ, 'src', 'data', 'skills-locais.json')
+      if (!existsSync(caminho)) return { ok: false, detalhe: 'arquivo não existe. Rode: npm run skills' }
+      try {
+        const lista = JSON.parse(readFileSync(caminho, 'utf8'))
+        if (!Array.isArray(lista) || lista.length === 0) {
+          return { ok: false, detalhe: 'lista vazia. Rode: npm run skills' }
+        }
+        const semNome = lista.filter((s) => !s.nome).length
+        if (semNome) return { ok: false, detalhe: `${semNome} entradas sem nome` }
+        return { ok: true, detalhe: `${lista.length} skills` }
+      } catch (erro) {
+        return { ok: false, detalhe: `JSON inválido: ${erro.message}` }
+      }
     },
   },
   {

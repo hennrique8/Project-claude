@@ -1,10 +1,4 @@
-const CONTATOS = [
-  { nome: 'Helena Duarte', empresa: 'Atlas Logística', etapa: 'Proposta', valor: 'R$ 48.000', status: 'quente' },
-  { nome: 'Bruno Carvalho', empresa: 'Norte Saúde', etapa: 'Negociação', valor: 'R$ 126.000', status: 'quente' },
-  { nome: 'Camila Ferraz', empresa: 'Veloz Motors', etapa: 'Qualificação', valor: 'R$ 22.500', status: 'morno' },
-  { nome: 'Rafael Lima', empresa: 'Build & Co', etapa: 'Contato inicial', valor: 'R$ 9.800', status: 'frio' },
-  { nome: 'Juliana Prado', empresa: 'Aurora Educação', etapa: 'Fechado', valor: 'R$ 73.000', status: 'ganho' },
-]
+import { NEGOCIOS } from '../data/crm.js'
 
 export default function CRM() {
   return (
@@ -27,12 +21,12 @@ export default function CRM() {
             </tr>
           </thead>
           <tbody>
-            {CONTATOS.map((c) => (
+            {NEGOCIOS.map((c) => (
               <tr key={c.nome}>
                 <td>{c.nome}</td>
                 <td className="secundario">{c.empresa}</td>
                 <td>{c.etapa}</td>
-                <td className="alinha-direita mono">{c.valor}</td>
+                <td className="alinha-direita mono">{c.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
                 <td>
                   <span className={`pilula pilula-${c.status}`}>{c.status}</span>
                 </td>

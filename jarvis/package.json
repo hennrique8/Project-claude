@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "boot": "node scripts/boot.mjs",
     "stop": "node scripts/stop.mjs",
-    "doctor": "node scripts/doctor.mjs"
+    "doctor": "node scripts/doctor.mjs",
+    "skills": "node scripts/gerar-skills.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

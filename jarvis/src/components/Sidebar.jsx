@@ -20,7 +20,7 @@ function Relogio() {
   )
 }
 
-export default function Sidebar({ paginas, ativa, onSelecionar }) {
+export default function Sidebar({ paginas, ativa, onSelecionar, rodape }) {
   return (
     <aside className="sidebar">
       <div className="marca">
@@ -50,6 +50,8 @@ export default function Sidebar({ paginas, ativa, onSelecionar }) {
           ))}
         </ul>
       </nav>
+
+      {rodape}
 
       <div className="status-rodape">
         <span className="ponto" aria-hidden="true" />
