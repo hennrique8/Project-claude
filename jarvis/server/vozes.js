@@ -49,7 +49,8 @@ export function statusKokoro() {
   const r = spawnSync(PYTHON(), ['-c', 'import kokoro, soundfile'], { encoding: 'utf8' })
   if (r.error) return { ok: false, detalhe: `Python não encontrado (${PYTHON()})` }
   if (r.status !== 0) {
-    return { ok: false, detalhe: 'Kokoro não instalado. Rode: pip install kokoro soundfile, e instale espeak-ng' }
+    const ultima = (r.stderr || '').trim().split('\n').pop()
+    return { ok: false, detalhe: `Kokoro não instalado. Rode: pip install kokoro soundfile, e instale espeak-ng (${ultima})` }
   }
   return { ok: true, detalhe: 'Kokoro pronto' }
 }

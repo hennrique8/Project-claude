@@ -16,8 +16,8 @@ def main() -> int:
         from kokoro import KPipeline
         import numpy as np
         import soundfile as sf
-    except ImportError:
-        print("kokoro_nao_instalado", file=sys.stderr)
+    except ImportError as erro:
+        print(f"kokoro_nao_instalado: {erro}", file=sys.stderr)
         return 2
 
     dados = json.loads(sys.stdin.read())
