@@ -52,7 +52,7 @@ export function statusKokoro() {
     const ultima = (r.stderr || '').trim().split('\n').pop()
     return { ok: false, detalhe: `Kokoro não instalado. Rode: pip install kokoro soundfile, e instale espeak-ng (${ultima})` }
   }
-  return { ok: true, detalhe: 'Kokoro pronto' }
+  return { ok: true, detalhe: 'bibliotecas instaladas (o modelo baixa na primeira fala)' }
 }
 
 export function falarKokoro(texto, voz) {
