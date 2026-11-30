@@ -126,16 +126,22 @@ def main():
             bloco, _ = fluxo.read(BLOCO)
             amostras.append(float(np.sqrt(np.mean(bloco[:, 0] ** 2))))
         ruido = float(np.median(amostras))
-        limiar_palma = max(0.15, ruido * 10)
+        limiar_palma = float(os.environ.get('JARVIS_LIMIAR_PALMA', max(0.15, ruido * 10)))
         limiar_fala = max(0.03, ruido * 4)
-        print(f'Pronto. Bata duas palmas para ativar o Jarvis. (ruído={ruido:.4f})')
+        print(f'Ruído={ruido:.4f} | limiar de palma={limiar_palma:.3f} | limiar de fala={limiar_fala:.3f}')
+        print('Pronto. Bata duas palmas para ativar o Jarvis.')
 
         detector = DetectorPalmas()
+        ultimo_aviso = 0.0
         while True:
             bloco, _ = fluxo.read(BLOCO)
             x = bloco[:, 0]
             energia = float(np.sqrt(np.mean(x ** 2)))
-            if not detector.processar(energia, limiar_palma, time.monotonic()):
+            agora = time.monotonic()
+            if energia >= limiar_palma and agora - ultimo_aviso > 0.3:
+                print(f'  som forte detectado (energia {energia:.3f})')
+                ultimo_aviso = agora
+            if not detector.processar(energia, limiar_palma, agora):
                 continue
 
             print('Jarvis ativado. Pode falar.')
