@@ -84,8 +84,8 @@ const servidor = createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && caminho === '/api/conversar') {
-      const { texto, historico } = await lerCorpo(req)
-      const resposta = await conversarComClaude(textoValido(texto, 2000), historico)
+      const { texto, historico, confirmado } = await lerCorpo(req)
+      const resposta = await conversarComClaude(textoValido(texto, 2000), historico, confirmado === true)
       return enviarJson(res, 200, { ok: true, resposta })
     }
 

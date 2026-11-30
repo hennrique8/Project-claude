@@ -101,8 +101,9 @@ def falar(texto):
     os.remove(caminho)
 
 
-def conversar(texto, historico):
-    dados = json.loads(pedir('/api/conversar', {'texto': texto, 'historico': historico}))
+def conversar(texto, historico, confirmado=False):
+    corpo = {'texto': texto, 'historico': historico, 'confirmado': confirmado}
+    dados = json.loads(pedir('/api/conversar', corpo))
     return dados['resposta']
 
 
@@ -153,6 +154,7 @@ def main():
         print(f'Ruído={ruido:.4f} | limiar de fala={limiar_fala:.3f}')
         print('Pronto. Diga "Sogrinha" para ativar o Jarvis.')
 
+        pendente = None  # ação proposta, aguardando "confirmar"
         while True:
             texto = transcrever(gravar_frase(fluxo, limiar_fala))
             if not texto:
@@ -171,11 +173,23 @@ def main():
                     continue
 
             print(f'Você disse: {pergunta}')
+            quer_confirmar = normalizar(pergunta).strip().startswith('confirmar')
             try:
-                resposta = conversar(pergunta, historico)
+                if pendente and quer_confirmar:
+                    resposta = conversar(pendente, historico, confirmado=True)
+                    pergunta = f'confirmar: {pendente}'
+                else:
+                    resposta = conversar(pergunta, historico)
             except Exception as erro:  # ponte fora do ar ou Claude Code com erro
                 print(f'Não consegui falar com a ponte: {erro}')
+                pendente = None
                 continue
+            pendente = None
+
+            if resposta.startswith('PROPOSTA:'):
+                # Ação que altera arquivos: só executa depois de "confirmar".
+                pendente = resposta[len('PROPOSTA:'):].strip()
+                resposta = f'Posso fazer isso: {pendente}. Diga Sogrinha, confirmar para executar.'
 
             print(f'Jarvis: {resposta}')
             historico.append({'quem': 'usuario', 'texto': pergunta})
