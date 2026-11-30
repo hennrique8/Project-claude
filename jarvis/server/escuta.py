@@ -28,14 +28,18 @@ SR = 16000
 BLOCO = 512  # ~32 ms por bloco
 DURACAO_BLOCO = BLOCO / SR
 PRE_ROLAGEM = 8  # blocos guardados antes da fala, para não cortar o início da palavra
+JANELA_CONVERSA = float(os.environ.get('JARVIS_JANELA', 40))  # segundos sem precisar dizer Sogrinha
+PALAVRAS_ENCERRAR = ('tchau', 'encerrar', 'ate logo', 'pode parar')
 
 
 class GravadorFala:
     """Espera uma fala, grava e encerra no silêncio. Retorna o estado a cada bloco."""
 
-    def __init__(self, silencio_fim=1.2, duracao_max=20.0):
+    def __init__(self, silencio_fim=1.2, duracao_max=20.0, espera_max=None):
         self.silencio_fim = silencio_fim
         self.duracao_max = duracao_max
+        self.espera_max = espera_max  # None = espera sem limite de tempo
+        self.espera = 0.0
         self.fala_comecou = False
         self.silencio = 0.0
         self.blocos = []
@@ -45,9 +49,12 @@ class GravadorFala:
             # Antes da fala, guarda só um pouco de início para não perder o começo.
             self.blocos.append(bloco)
             self.blocos = self.blocos[-PRE_ROLAGEM:]
+            self.espera += DURACAO_BLOCO
             if energia >= limiar_fala:
                 self.fala_comecou = True
                 self.silencio = 0.0
+            elif self.espera_max is not None and self.espera >= self.espera_max:
+                return 'cancelado'
             return 'continua'
 
         self.blocos.append(bloco)
@@ -116,7 +123,9 @@ def main():
     historico = []
 
     def transcrever(gravador):
-        pcm = (np.clip(np.concatenate(gravador.blocos), -1, 1) * 32767).astype(np.int16)
+        if gravador is None:
+            return None
+        pcm =(np.clip(np.concatenate(gravador.blocos), -1, 1) * 32767).astype(np.int16)
         buffer = io.BytesIO()
         with wave.open(buffer, 'wb') as wav:
             wav.setnchannels(1)
@@ -132,16 +141,16 @@ def main():
             print(f'Falha no serviço de voz (verifique a internet): {erro}')
             return None
 
-    def gravar_frase(fluxo, limiar_fala):
-        """Espera uma fala (sem limite de tempo) e a grava até o silêncio."""
-        gravador = GravadorFala()
+    def gravar_frase(fluxo, limiar_fala, espera_max=None):
+        """Espera uma fala e a grava até o silêncio. Retorna None se nada for dito no tempo dado."""
+        gravador = GravadorFala(espera_max=espera_max)
         estado = 'continua'
         while estado == 'continua':
             bloco, _ = fluxo.read(BLOCO)
             x = bloco[:, 0]
             energia = float(np.sqrt(np.mean(x ** 2)))
             estado = gravador.processar(x.copy(), energia, limiar_fala)
-        return gravador
+        return gravador if gravador.fala_comecou else None
 
     print('Calibrando o ruído do ambiente por 1 segundo, fique em silêncio...')
     with sd.InputStream(samplerate=SR, channels=1, dtype='float32', blocksize=BLOCO) as fluxo:
@@ -155,24 +164,36 @@ def main():
         print('Pronto. Diga "Sogrinha" para ativar o Jarvis.')
 
         pendente = None  # ação proposta, aguardando "confirmar"
+        ativa_ate = 0.0  # até este instante, a conversa continua sem precisar dizer Sogrinha
         while True:
-            texto = transcrever(gravar_frase(fluxo, limiar_fala))
+            em_conversa = time.monotonic() < ativa_ate
+            espera = JANELA_CONVERSA if em_conversa else None
+            texto = transcrever(gravar_frase(fluxo, limiar_fala, espera_max=espera))
             if not texto:
+                if em_conversa and time.monotonic() >= ativa_ate:
+                    print('Fim da conversa. Diga "Sogrinha" para ativar de novo.')
                 continue
 
             ativou, pergunta = separar_ativacao(texto)
             if not ativou:
-                continue
+                if not em_conversa:
+                    continue
+                pergunta = texto.strip()
 
             if not pergunta:
                 print('Sogrinha ouvida. Pode perguntar.')
-                texto = transcrever(gravar_frase(fluxo, limiar_fala))
+                texto = transcrever(gravar_frase(fluxo, limiar_fala, espera_max=15))
                 pergunta = texto.strip() if texto else ''
                 if not pergunta:
                     print('Não entendi. Diga "Sogrinha" de novo para ativar.')
                     continue
 
             print(f'Você disse: {pergunta}')
+            if normalizar(pergunta).strip(' .!?') in PALAVRAS_ENCERRAR:
+                ativa_ate = 0.0
+                falar('Até logo.')
+                print('Diga "Sogrinha" para ativar de novo.')
+                continue
             quer_confirmar = normalizar(pergunta).strip().startswith('confirmar')
             try:
                 if pendente and quer_confirmar:
@@ -196,7 +217,12 @@ def main():
             historico.append({'quem': 'jarvis', 'texto': resposta})
             historico = historico[-12:]
             falar(resposta)
-            print('Diga "Sogrinha" para perguntar de novo.')
+            # Descarta o que o microfone captou da própria resposta, para não ser tratado como pergunta.
+            time.sleep(0.8)
+            while fluxo.read_available >= BLOCO:
+                fluxo.read(BLOCO)
+            ativa_ate = time.monotonic() + JANELA_CONVERSA
+            print(f'Pode continuar sem dizer Sogrinha. Fico atento por {int(JANELA_CONVERSA)} segundos.')
 
 
 if __name__ == '__main__':
