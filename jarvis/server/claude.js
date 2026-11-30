@@ -14,9 +14,17 @@ const BIN = () => process.env.JARVIS_CLAUDE_BIN || 'claude'
 const WIN = process.platform === 'win32'
 const citar = (args) => args.map((a) => (a === '' ? '""' : a)).join(' ')
 
-// Ferramentas liberadas. Sem Bash: o Jarvis não executa comandos nem apaga arquivos por shell.
-const LEITURA = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
+// Ferramentas liberadas. O Bash só roda os comandos listados abaixo e bloqueia os que apagam ou executam programas.
+const LEITURA = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash']
 const ESCRITA = ['Edit', 'Write']
+const BASH_PERMITIDO = [
+  'Bash(ls *)', 'Bash(cat *)', 'Bash(head *)', 'Bash(tail *)', 'Bash(find *)', 'Bash(wc *)',
+  'Bash(sqlite3 *)', 'Bash(psql *)', 'Bash(sqlcmd *)',
+]
+const BASH_BLOQUEADO = [
+  'Bash(rm *)', 'Bash(rmdir *)', 'Bash(del *)', 'Bash(mv *)', 'Bash(format *)', 'Bash(shutdown *)',
+  'Bash(powershell *)', 'Bash(cmd *)', 'Bash(reg *)', 'Bash(curl *)', 'Bash(wget *)', 'Bash(node *)', 'Bash(python *)',
+]
 // Pasta do computador que o Jarvis pode ler e, depois de confirmado, alterar.
 const PASTA_ACESSO = process.env.JARVIS_PASTA_ACESSO || 'C:\\'
 
@@ -24,7 +32,8 @@ const INSTRUCAO =
   'Você é o Jarvis, assistente pessoal em português do Brasil. ' +
   'Responda em no máximo três frases curtas, sem markdown, sem listas e sem emojis, ' +
   'porque a resposta será lida em voz alta. ' +
-  'Se a pergunta exigir ler arquivos ou buscar na web, use as ferramentas e responda com o resultado resumido. ' +
+  'Se a pergunta exigir ler arquivos, listar pastas, consultar banco de dados (somente SELECT) ou buscar na web, use as ferramentas e responda com o resultado resumido. ' +
+  'Nunca execute comandos que apagam dados ou alteram o banco. ' +
   'Se a tarefa exigir criar, editar ou alterar algo, NÃO faça: responda começando com "PROPOSTA:" ' +
   'e descreva em uma frase o que faria.'
 
@@ -47,10 +56,12 @@ export function montarPrompt(texto, historico = [], confirmado = false) {
 
 export function montarArgs(confirmado = false) {
   const ferramentas = confirmado ? [...LEITURA, ...ESCRITA] : LEITURA
+  const permitidas = [...ferramentas.filter((f) => f !== 'Bash'), ...BASH_PERMITIDO]
   return [
     '-p',
     '--tools', ferramentas.join(','),
-    '--allowedTools', ferramentas.join(','),
+    '--allowedTools', permitidas.join(','),
+    '--disallowedTools', BASH_BLOQUEADO.join(','),
     '--output-format', 'text',
     '--add-dir', PASTA_ACESSO, // por último: --add-dir aceita vários valores e engoliria as flags seguintes
   ]
