@@ -9,6 +9,11 @@ import { pastaJarvis } from './chaves.js'
 const LIMITE_MS = 120000
 const BIN = () => process.env.JARVIS_CLAUDE_BIN || 'claude'
 
+// No Windows, o npm instala o claude como claude.cmd, que o Node só executa via shell.
+// Nesse caso montamos a linha de comando, com "" explícito para o argumento vazio.
+const WIN = process.platform === 'win32'
+const citar = (args) => args.map((a) => (a === '' ? '""' : a)).join(' ')
+
 const INSTRUCAO =
   'Você é o Jarvis, assistente pessoal em português do Brasil. ' +
   'Responda em no máximo três frases curtas, sem markdown, sem listas e sem emojis, ' +
@@ -30,7 +35,10 @@ export function montarPrompt(texto, historico = []) {
 }
 
 export function statusClaude() {
-  const r = spawnSync(BIN(), ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  const opcoes = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+  const r = WIN
+    ? spawnSync(`${BIN()} --version`, { ...opcoes, shell: true })
+    : spawnSync(BIN(), ['--version'], opcoes)
   if (r.error || r.status !== 0) return { ok: false, detalhe: 'Claude Code não encontrado no PATH' }
   return { ok: true, detalhe: r.stdout.trim() }
 }
@@ -44,11 +52,11 @@ export function conversarComClaude(texto, historico) {
     const env = { ...process.env }
     delete env.ANTHROPIC_API_KEY
 
-    const filho = spawn(BIN(), ['-p', '--tools', '', '--output-format', 'text'], {
-      cwd,
-      env,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
+    const args = ['-p', '--tools', '', '--output-format', 'text']
+    const opcoes = { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] }
+    const filho = WIN
+      ? spawn(`${BIN()} ${citar(args)}`, { ...opcoes, shell: true })
+      : spawn(BIN(), args, opcoes)
 
     let saida = ''
     let erro = ''
